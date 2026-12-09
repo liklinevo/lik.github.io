@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moodle — Задания</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f7fa; color: #2c3e50; }
+  .header { background: #2c5f8d; color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 14px; }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+  .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 16px; margin-bottom: 12px; color: #2c5f8d; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], textarea, select { width: 100%; padding: 9px 11px; border: 1px solid #ccd2da; border-radius: 5px; font-size: 14px; }
+  textarea { resize: vertical; min-height: 70px; }
+  .btn { background: #2c5f8d; color: #fff; border: none; padding: 9px 16px; border-radius: 5px; font-size: 14px; cursor: pointer; margin-top: 12px; }
+  .btn:hover { background: #234b70; }
+  .file-list { list-style: none; margin-top: 10px; }
+  .file-list li { padding: 7px 0; font-size: 13px; border-bottom: 1px solid #eef1f4; display: flex; justify-content: space-between; }
+  .badge { font-size: 11px; background: #e8f0f7; color: #2c5f8d; padding: 2px 8px; border-radius: 10px; }
+  .empty { color: #7a8794; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📚 Moodle · Задания</h1>
+</div>
+<div class="container">
+
+  <div class="card">
+    <h2>Добавить задание</h2>
+    <form id="taskForm">
+      <label>Название задания</label>
+      <input type="text" id="taskTitle" placeholder="Например: Лабораторная работа №3" required>
+
+      <label>Описание</label>
+      <textarea id="taskDesc" placeholder="Что нужно сделать, срок сдачи, критерии…"></textarea>
+
+      <label>Группа / курс</label>
+      <select id="taskGroup">
+        <option>Группа ИВТ-301</option>
+        <option>Группа ПИ-202</option>
+        <option>Курс «Базы данных»</option>
+      </select>
+
+      <label>Файл задания (документ, методичка, условие)</label>
+      <input type="file" id="taskFile" accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.zip,.png,.jpg">
+
+      <button type="submit" class="btn">Опубликовать задание</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Опубликованные задания</h2>
+    <ul id="taskList" class="file-list">
+      <li class="empty">Пока нет заданий. Добавьте первое.</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  const tasks = JSON.parse(localStorage.getItem('moodle_tasks') || '[]');
+
+  function render() {
+    const list = document.getElementById('taskList');
+    if (tasks.length === 0) {
+      list.innerHTML = '<li class="empty">Пока нет заданий. Добавьте первое.</li>';
+      return;
+    }
+    list.innerHTML = tasks.map((t, i) => `
+      <li>
+        <div><strong>${t.title}</strong> — ${t.group}
+          <span class="badge">${t.file ? 'файл: ' + t.file.name : 'без файла'}</span></div>
+        <div style="font-size:12px;color:#7a8794">${t.date}</div>
+      </li>
+    `).join('');
+  }
+
+  document.getElementById('taskForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const title = document.getElementById('taskTitle').value.trim();
+    const fileInput = document.getElementById('taskFile');
+    if (!title) return;
+
+    const task = {
+      title,
+      desc: document.getElementById('taskDesc').value.trim(),
+      group: document.getElementById('taskGroup').value,
+      file: fileInput.files[0] ? { name: fileInput.files[0].name, size: fileInput.files[0].size } : null,
+      date: new Date().toLocaleString('ru-RU')
+    };
+    tasks.unshift(task);
+    localStorage.setItem('moodle_tasks', JSON.stringify(tasks));
+    render();
+    this.reset();
+  });
+
+  render();
+</script>
+</body>
+</html>
