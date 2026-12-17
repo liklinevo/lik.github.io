@@ -156,7 +156,7 @@
     <h2>Чат-беседка</h2>
     <p>Общий онлайн-чат для студентов и преподавателей. Работает через сервер на Railway.</p>
     
-    <ul id="messages"><div class="empty">Напишите первое сообщение...</div></ul>
+    <ul id="messages"><div class="empty">Загрузка истории...</div></ul>
 
     <form id="input-form">
       <input type="text" id="name-input" placeholder="Ваше имя" value="Студент">
@@ -170,8 +170,8 @@
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // Адрес твоего сервера на Railway (скопирован со скриншота)
-  const SERVER_URL = 'https://app-d3c6eeb558976d2f.up.railway.app';
+  // Адрес твоего сервера на Railway (скопируй его из панели Railway)
+  const SERVER_URL = 'https://app-d3c6eeb558976d2f.up.railway.app'; 
   
   const socket = io(SERVER_URL);
 
@@ -180,30 +180,14 @@ document.addEventListener('DOMContentLoaded', function() {
   const nameInput = document.getElementById('name-input');
   const messagesList = document.getElementById('messages');
 
-  // Получаем сообщения от сервера и добавляем в список
-  socket.on('chat message', function(msg) {
-    const item = document.createElement('li');
-    item.className = 'msg';
-    item.textContent = `${msg.name} (${msg.time}): ${msg.text}`;
-    messagesList.appendChild(item);
-    window.scrollTo(0, document.body.scrollHeight);
-  });
-
-  // Отправка сообщения при нажатии кнопки или Enter
-  form.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const text = messageInput.value.trim();
-    if (!text) return;
-
-    const name = nameInput.value.trim() || 'Аноним';
-    const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-
-    // Отправляем объект на сервер
-    socket.emit('chat message', { name, text, time });
-    
-    messageInput.value = '';
-  });
-});
-</script>
-</body>
-</html>
+  // Получаем историю сообщений от сервера при подключении
+  socket.on('history', function(historyMessages) {
+    messagesList.innerHTML = ''; // очищаем заглушку "Загрузка..."
+    if (historyMessages.length === 0) {
+      messagesList.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
+      return;
+    }
+    historyMessages.forEach(msg => {
+      const item = document.createElement('li');
+      item.className = 'msg';
+      item.text
