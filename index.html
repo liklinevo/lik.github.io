@@ -170,9 +170,7 @@
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // Адрес твоего сервера на Railway (скопируй его из панели Railway)
-  const SERVER_URL = 'https://app-d3c6eeb558976d2f.up.railway.app'; 
-  
+  const SERVER_URL = 'https://socketio-chat-production-8d185b5c.up.railway.app';
   const socket = io(SERVER_URL);
 
   const form = document.getElementById('input-form');
@@ -180,14 +178,41 @@ document.addEventListener('DOMContentLoaded', function() {
   const nameInput = document.getElementById('name-input');
   const messagesList = document.getElementById('messages');
 
-  // Получаем историю сообщений от сервера при подключении
+  function addMessage(msg) {
+    const empty = messagesList.querySelector('.empty');
+    if (empty) empty.remove();
+    const item = document.createElement('li');
+    item.className = 'msg ' + (msg.name === nameInput.value.trim() ? 'me' : 'other');
+    item.textContent = `${msg.name} (${msg.time}): ${msg.text}`;
+    messagesList.appendChild(item);
+    messagesList.scrollTop = messagesList.scrollHeight;
+  }
+
   socket.on('history', function(historyMessages) {
-    messagesList.innerHTML = ''; // очищаем заглушку "Загрузка..."
+    messagesList.innerHTML = '';
     if (historyMessages.length === 0) {
       messagesList.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
       return;
     }
-    historyMessages.forEach(msg => {
-      const item = document.createElement('li');
-      item.className = 'msg';
-      item.text
+    historyMessages.forEach(addMessage);
+  });
+
+  socket.on('chat message', addMessage);
+
+  socket.on('connect_error', function() {
+    if (messagesList.querySelector('.empty')) {
+      messagesList.innerHTML = '<div class="empty">Не удаётся подключиться к серверу...</div>';
+    }
+  });
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const text = messageInput.value.trim();
+    if (!text) return;
+    socket.emit('chat message', { name: nameInput.value.trim() || 'Аноним', text });
+    messageInput.value = '';
+  });
+});
+</script>
+</body>
+</html>
