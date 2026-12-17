@@ -98,7 +98,6 @@
 <!-- Подключаем актуальную библиотеку -->
 <script src="https://comet-server.ru/CometServerApi.js"></script>
 <script>
-// Ждём полной загрузки страницы И библиотеки
 window.addEventListener('load', function() {
   
   const DEV_ID = 4114; 
@@ -138,31 +137,23 @@ window.addEventListener('load', function() {
     render();
   }
 
-  // Проверяем, доступен ли объект CometServer
+  // Проверяем доступность объекта
   if (typeof CometServer !== 'function') {
-    chatBox.innerHTML = '<div class="empty" style="color:red;">Ошибка: Библиотека CometServer не загрузилась. Проверьте консоль.</div>';
-    console.error('CometServer is not defined');
+    chatBox.innerHTML = '<div class="empty" style="color:red;">Ошибка загрузки библиотеки CometServer.</div>';
+    console.error('CometServer не определён');
     return;
   }
 
   // Подключение к серверу
   CometServer().start({ dev_id: DEV_ID });
-  console.log('Попытка подключения к CometServer...');
 
-  // Подписка на получение сообщений
-  CometServer().subscription(CHANNEL_NAME, function(data){
-    if (data.data && data.data.name && data.data.text) {
-      addMessage(data.data.name, data.data.text);
-    }
-  });
-
-  // Обработка события успешного подключения
-  CometServer().subscribe(function(){
+  // Обработка успешного подключения к серверу
+  CometServer().onAuthSuccess(function(){
     console.log('Успешно подключено к CometServer');
     inputArea.style.display = 'flex';
     chatBox.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
     
-    // Загрузка истории последних сообщений
+    // Загрузка истории последних сообщений из канала
     CometServer().get_pipe_log(CHANNEL_NAME, 50, function(history){
       history.forEach(item => {
         if(item.data && item.data.name && item.data.text){
@@ -170,6 +161,13 @@ window.addEventListener('load', function() {
         }
       });
     });
+  });
+
+  // Подписка на получение сообщений из канала
+  CometServer().subscription(CHANNEL_NAME, function(data){
+    if (data.data && data.data.name && data.data.text) {
+      addMessage(data.data.name, data.data.text);
+    }
   });
 
   sendBtn.onclick = sendMessage;
