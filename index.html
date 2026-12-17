@@ -3,10 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Moodle — Чат-беседка</title>
+<title>Moodle — Онлайн чат</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body, html { height: 100%; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; overflow: hidden; position: relative; margin: 0; }
+  body, html { 
+    height: 100%; 
+    font-family: 'Segoe UI', Arial, sans-serif; 
+    color: #fff; 
+    overflow: hidden; 
+    position: relative;
+    margin: 0;
+  }
   
   /* Фон из твоей ёлки */
   .bg-image {
@@ -43,7 +50,7 @@
     padding: 0 16px; 
   }
 
-  /* Чат-карточка */
+  /* Карточка чата */
   .chat-card {
     background: rgba(255, 255, 255, 0.95);
     border-radius: 12px;
@@ -66,7 +73,7 @@
   }
 
   /* Окно сообщений */
-  #chatBox {
+  #messages {
     flex-grow: 1;
     max-height: 400px;
     overflow-y: auto;
@@ -74,6 +81,7 @@
     border-radius: 8px;
     padding: 12px;
     background: #fafbfc;
+    list-style: none;
     margin-bottom: 12px;
   }
   .msg {
@@ -105,11 +113,11 @@
   }
 
   /* Форма ввода */
-  #inputArea {
+  #input-form {
     display: flex;
     gap: 8px;
   }
-  #nameInput, #messageInput {
+  #name-input, #message-input {
     flex: 1;
     padding: 10px 12px;
     border: 1px solid #ccd2da;
@@ -117,7 +125,7 @@
     font-size: 14px;
     outline: none;
   }
-  #sendBtn {
+  #send-btn {
     background: #2c5f8d;
     color: #fff;
     border: none;
@@ -126,7 +134,7 @@
     cursor: pointer;
     font-size: 14px;
   }
-  #sendBtn:hover { background: #234b70; }
+  #send-btn:hover { background: #234b70; }
   .empty { 
     color: #7a8794; 
     font-size: 13px; 
@@ -140,76 +148,61 @@
 <div class="overlay"></div>
 
 <div class="header">
-  <h1>💬 Moodle · Чат-беседка</h1>
+  <h1>💬 Moodle · Онлайн чат</h1>
 </div>
 
 <div class="container">
   <div class="chat-card">
     <h2>Чат-беседка</h2>
-    <p>Общий чат для студентов и преподавателей. Сообщения сохраняются в браузере.</p>
+    <p>Общий онлайн-чат для студентов и преподавателей. Работает через сервер на Railway.</p>
     
-    <div id="chatBox"><div class="empty">Напишите первое сообщение...</div></div>
+    <ul id="messages"><div class="empty">Напишите первое сообщение...</div></ul>
 
-    <div id="inputArea" style="display:none;">
-      <input type="text" id="nameInput" placeholder="Ваше имя" value="Студент">
-      <input type="text" id="messageInput" placeholder="Введите сообщение...">
-      <button id="sendBtn">Отправить</button>
-    </div>
+    <form id="input-form">
+      <input type="text" id="name-input" placeholder="Ваше имя" value="Студент">
+      <input type="text" id="message-input" placeholder="Сообщение...">
+      <button type="submit" id="send-btn">Отправить</button>
+    </form>
   </div>
 </div>
 
+<!-- Подключение к серверу Socket.IO -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  const STORAGE_KEY = 'moodle_chat_messages';
-  let messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  // Адрес твоего сервера на Railway (скопирован со скриншота)
+  const SERVER_URL = 'https://app-d3c6eeb558976d2f.up.railway.app';
+  
+  const socket = io(SERVER_URL);
 
-  const chatBox = document.getElementById('chatBox');
-  const nameInput = document.getElementById('nameInput');
-  const messageInput = document.getElementById('messageInput');
-  const sendBtn = document.getElementById('sendBtn');
-  const inputArea = document.getElementById('inputArea');
+  const form = document.getElementById('input-form');
+  const messageInput = document.getElementById('message-input');
+  const nameInput = document.getElementById('name-input');
+  const messagesList = document.getElementById('messages');
 
-  function render() {
-    if (messages.length === 0) {
-      chatBox.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
-      return;
-    }
-    chatBox.innerHTML = messages.map(m => `
-      <div class="msg ${m.isMe ? 'me' : 'other'}">
-        <strong>${m.name}:</strong> ${m.text}
-        <div class="msg-meta">${m.time}</div>
-      </div>
-    `).join('');
-    chatBox.scrollTop = chatBox.scrollHeight;
-  }
-
-  function addMessage(text) {
-    const name = nameInput.value.trim() || 'Аноним';
-    const msg = {
-      name,
-      text,
-      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-      isMe: true
-    };
-    messages.push(msg);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
-    render();
-    messageInput.value = '';
-  }
-
-  // Показываем форму ввода сразу при загрузке
-  inputArea.style.display = 'flex';
-
-  sendBtn.onclick = () => {
-    const text = messageInput.value.trim();
-    if (!text) return;
-    addMessage(text);
-  };
-  messageInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter') sendBtn.click();
+  // Получаем сообщения от сервера и добавляем в список
+  socket.on('chat message', function(msg) {
+    const item = document.createElement('li');
+    item.className = 'msg';
+    item.textContent = `${msg.name} (${msg.time}): ${msg.text}`;
+    messagesList.appendChild(item);
+    window.scrollTo(0, document.body.scrollHeight);
   });
 
-  render();
+  // Отправка сообщения при нажатии кнопки или Enter
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const text = messageInput.value.trim();
+    if (!text) return;
+
+    const name = nameInput.value.trim() || 'Аноним';
+    const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+    // Отправляем объект на сервер
+    socket.emit('chat message', { name, text, time });
+    
+    messageInput.value = '';
+  });
 });
 </script>
 </body>
