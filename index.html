@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Чат</title>
+<title>Moodle — Чат</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body, html { height: 100%; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; overflow: hidden; position: relative; margin: 0; }
@@ -77,13 +77,13 @@
 <div class="overlay"></div>
 
 <div class="header">
-  <h1>💬Чат</h1>
+  <h1>💬 Moodle · Чат</h1>
 </div>
 <div class="container">
 
   <div class="card">
     <h2>Чат-беседка</h2>
-    <p style="font-size:13px;color:#5a6a7a;margin-bottom:12px;">Общий чат. Работает в реальном времени.</p>
+    <p style="font-size:13px;color:#5a6a7a;margin-bottom:12px;">Общий чат через CometServer. Работает в реальном времени.</p>
     <div id="chatBox"><div class="empty">Подключение к серверу...</div></div>
 
     <div id="inputArea" style="display:none;">
@@ -98,7 +98,8 @@
 <!-- Подключаем библиотеку CometServer -->
 <script src="https://comet-server.ru/doc/CometServer.js"></script>
 <script>
-  // Твой публичный id из личного кабинета
+document.addEventListener('DOMContentLoaded', function() {
+  // Твой публичный id из личного кабинета comet-server.ru
   const DEV_ID = 4114; 
   const CHANNEL_NAME = "moodle_chat"; // Название канала чата
 
@@ -147,7 +148,7 @@
   });
 
   CometServer().subscribe(function(){
-    // Соединение установлено
+    // Соединение установлено успешно
     inputArea.style.display = 'flex';
     chatBox.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
     
@@ -178,6 +179,7 @@
     CometServer().web_pipe_send(CHANNEL_NAME, {name: name, text: text});
     messageInput.value = '';
   }
+});
 </script>
 </body>
 </html>
