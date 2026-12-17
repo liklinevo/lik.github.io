@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чат</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, html { height: 100%; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; overflow: hidden; position: relative; margin: 0; }
+  
+  /* Фон из твоей ёлки */
+  .bg-image {
+    position: fixed;
+    inset: 0;
+    background: url('elka.jpg') center/cover no-repeat;
+    z-index: -2;
+  }
+  /* Полупрозрачный слой для читаемости текста */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: -1;
+  }
+
+  .header { background: rgba(44, 95, 141, 0.85); backdrop-filter: blur(6px); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 14px; }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .container { max-width: 960px; margin: 24px auto; padding: 0 16px; display: flex; gap: 24px; height: calc(100vh - 80px); }
+  .card { background: rgba(255, 255, 255, 0.9); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); padding: 20px; flex: 1; overflow-y: auto; color: #2c3e50; }
+  .card h2 { font-size: 16px; margin-bottom: 12px; color: #2c5f8d; }
+
+  /* Чат */
+  #chatBox {
+    min-height: 300px;
+    border: 1px solid #ccd2da;
+    border-radius: 5px;
+    padding: 12px;
+    background: rgba(255,255,255,0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .msg {
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 18px;
+    line-height: 1.4;
+    word-break: break-word;
+    font-size: 14px;
+  }
+  .msg.me { align-self: flex-end; background: #2c5f8d; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.other { align-self: flex-start; background: #eef1f4; color: #2c3e50; border-bottom-left-radius: 4px; }
+  .msg-meta { font-size: 11px; color: #7a8794; text-align: right; margin-top: 2px; }
+
+  #inputArea {
+    display: flex; gap: 8px; margin-top: 12px;
+  }
+  #nameInput, #messageInput {
+    flex: 1;
+    padding: 9px 11px;
+    border: 1px solid #ccd2da;
+    border-radius: 5px;
+    font-size: 14px;
+    color: #2c3e50;
+  }
+  #sendBtn {
+    background: #2c5f8d; color: #fff; border: none; padding: 9px 16px;
+    border-radius: 5px; font-size: 14px; cursor: pointer;
+  }
+  #sendBtn:hover { background: #234b70; }
+  .empty { color: #7a8794; font-size: 13px; text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="bg-image"></div>
+<div class="overlay"></div>
+
+<div class="header">
+  <h1>💬Чат</h1>
+</div>
+<div class="container">
+
+  <div class="card">
+    <h2>Чат-беседка</h2>
+    <p style="font-size:13px;color:#5a6a7a;margin-bottom:12px;">Общий чат. Работает в реальном времени.</p>
+    <div id="chatBox"><div class="empty">Подключение к серверу...</div></div>
+
+    <div id="inputArea" style="display:none;">
+      <input type="text" id="nameInput" placeholder="Ваше имя" value="Студент">
+      <input type="text" id="messageInput" placeholder="Введите сообщение...">
+      <button id="sendBtn">Отправить</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Подключаем библиотеку CometServer -->
+<script src="https://comet-server.ru/doc/CometServer.js"></script>
+<script>
+  // Твой публичный id из личного кабинета
+  const DEV_ID = 4114; 
+  const CHANNEL_NAME = "moodle_chat"; // Название канала чата
+
+  const chatBox = document.getElementById('chatBox');
+  const nameInput = document.getElementById('nameInput');
+  const messageInput = document.getElementById('messageInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const inputArea = document.getElementById('inputArea');
+
+  let messages = [];
+  let currentUserName = '';
+
+  function render() {
+    if (messages.length === 0) {
+      chatBox.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
+      return;
+    }
+    chatBox.innerHTML = messages.map(m => `
+      <div class="msg ${m.isMe ? 'me' : 'other'}">
+        <strong>${m.name}:</strong> ${m.text}
+        <div class="msg-meta">${m.time}</div>
+      </div>
+    `).join('');
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function addMessage(name, text) {
+    const msg = {
+      name,
+      text,
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      isMe: name === currentUserName
+    };
+    messages.push(msg);
+    render();
+  }
+
+  // Подключение к CometServer
+  CometServer().start({ dev_id: DEV_ID });
+
+  CometServer().subscription(CHANNEL_NAME, function(data){
+    // Получаем сообщение от других пользователей
+    if (data.data && data.data.name && data.data.text) {
+      addMessage(data.data.name, data.data.text);
+    }
+  });
+
+  CometServer().subscribe(function(){
+    // Соединение установлено
+    inputArea.style.display = 'flex';
+    chatBox.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
+    
+    // Загружаем последние 50 сообщений истории
+    CometServer().history(CHANNEL_NAME, 50, function(history){
+      history.forEach(item => {
+        if(item.data && item.data.name && item.data.text){
+          addMessage(item.data.name, item.data.text);
+        }
+      });
+    });
+  });
+
+  sendBtn.onclick = sendMessage;
+  messageInput.addEventListener('keydown', e => {
+    if(e.key === 'Enter') sendMessage();
+  });
+
+  function sendMessage() {
+    const name = nameInput.value.trim() || 'Гость';
+    const text = messageInput.value.trim();
+    if(!text) return;
+
+    currentUserName = name; // Запоминаем имя отправителя
+    nameInput.disabled = true; // Имя нельзя менять после отправки первого сообщения
+
+    // Отправляем сообщение в канал
+    CometServer().web_pipe_send(CHANNEL_NAME, {name: name, text: text});
+    messageInput.value = '';
+  }
+</script>
+</body>
+</html>
