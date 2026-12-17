@@ -4,45 +4,88 @@
     <meta charset="UTF-8">
     <title>Чат-беседка Moodle</title>
     <style>
-        body { margin:0; font-family:Arial,sans-serif; }
-        #likinewo_chat_holder {
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { height: 100%; font-family: Arial, sans-serif; overflow: hidden; position: relative; margin: 0; }
+        
+        /* Фон с ёлкой */
+        .bg-image {
             position: fixed;
-            right: 20px;
-            bottom: 20px;
+            inset: 0;
+            background: url('elka.jpg') center/cover no-repeat;
+            z-index: -2;
+        }
+        /* Затемнение для читаемости текста */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: -1;
+        }
+
+        .header { 
+            background: rgba(44, 95, 141, 0.85); 
+            backdrop-filter: blur(6px); 
+            color: #fff; 
+            padding: 14px 24px; 
+            display: flex; 
+            align-items: center; 
+            gap: 14px; 
+        }
+        .header h1 { font-size: 20px; font-weight: 600; margin: 0; }
+        .container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+
+        /* Контейнер для чата */
+        #likinewo_chat_holder {
             width: 350px;
             height: 500px;
-            z-index: 9999;
+            margin: 20px auto;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            background: white;
         }
     </style>
 </head>
 <body>
-<!-- Фон с ёлкой -->
-<div style="position:fixed; inset:0; background:url('elka.jpg') center/cover no-repeat; z-index:-1;"></div>
+<div class="bg-image"></div>
+<div class="overlay"></div>
 
-<!-- Контейнер для чата -->
-<div id="likinewo_chat_holder"></div>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<div class="header">
+    <h1>💬 Moodle · Чат-беседка</h1>
+</div>
+<div class="container">
+    <div id="likinewo_chat_holder"></div>
+</div>
+
+<!-- 1. Подключаем jQuery (обязательно ДО плагина) -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- 2. Подключаем API CometServer (создаёт объект CometServer) -->
+<script src="https://comet-server.ru/CometServerApi.js"></script>
+
+<!-- 3. Подключаем готовый скрипт чата-плагина -->
 <script src="https://comet-server.ru/doc/html_chat.js"></script>
-<!-- Подключаем готовый плагин чата от CometServer -->
-<script src="https://comet-server.ru/doc/html_chat.js"></script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // !!! ЗАМЕНИ 15 НА ТВОЙ ПУБЛИЧНЫЙ ID 4114 !!!
+    
+    // Твой публичный ID разработчика
+    const DEV_ID = 4114; 
+    const CHANNEL_NAME = "moodle_chat"; 
+
     var chatConfig = {
-        dev_id: 4114, 
+        dev_id: DEV_ID, 
         holder: 'likinewo_chat_holder', 
-        channel: 'moodle_chat', 
+        channel: CHANNEL_NAME, 
         title: 'Moodle · Чат-беседка',
         placeholder: 'Напишите сообщение...'
     };
     
-    // Инициализация чата
-    if (typeof htmljs_Chat_Init === 'function') {
-        htmljs_Chat_Init(chatConfig);
-    } else {
-        setTimeout(function(){ htmljs_Chat_Init(chatConfig); }, 1000);
-    }
-});
-</script>
-</body>
-</html>
+    // Инициализация чата с задержкой, чтобы все скрипты точно загрузились
+    setTimeout(function() {
+        if (typeof htmljs_Chat_Init === 'function' && typeof CometServer !== 'undefined') {
+            htmljs_Chat_Init(chatConfig);
+        } else {
+            console.error('Чат не инициализирован: функции нет или CometServer не определён');
+        }
+    }, 2000);
