@@ -139,8 +139,8 @@ window.addEventListener('load', function() {
 
   // Проверяем доступность объекта
   if (typeof CometServer !== 'function') {
-    chatBox.innerHTML = '<div class="empty" style="color:red;">Ошибка загрузки библиотеки CometServer.</div>';
-    console.error('CometServer не определён');
+    chatBox.innerHTML = '<div class="empty" style="color:red;">Ошибка загрузки библиотеки.</div>';
+    console.error('CometServer is not defined');
     return;
   }
 
@@ -163,7 +163,7 @@ window.addEventListener('load', function() {
     });
   });
 
-  // Подписка на получение сообщений из канала
+  // !!! ИСПРАВЛЕНО: используем правильный метод .subscription() !!!
   CometServer().subscription(CHANNEL_NAME, function(data){
     if (data.data && data.data.name && data.data.text) {
       addMessage(data.data.name, data.data.text);
