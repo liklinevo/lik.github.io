@@ -2,19 +2,26 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Чат-беседка Moodle</title>
+    <title>Moodle · Чат</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body, html { height: 100%; font-family: Arial, sans-serif; overflow: hidden; position: relative; margin: 0; }
+        body, html { 
+            height: 100%; 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            color: #fff; 
+            overflow: hidden; 
+            position: relative;
+            margin: 0;
+        }
         
-        /* Фон с ёлкой */
+        /* Фон из твоей ёлки */
         .bg-image {
             position: fixed;
             inset: 0;
             background: url('elka.jpg') center/cover no-repeat;
             z-index: -2;
         }
-        /* Затемнение для читаемости текста */
+        /* Полупрозрачный слой для читаемости текста */
         .overlay {
             position: fixed;
             inset: 0;
@@ -31,18 +38,15 @@
             align-items: center; 
             gap: 14px; 
         }
-        .header h1 { font-size: 20px; font-weight: 600; margin: 0; }
-        .container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
-
-        /* Контейнер для чата */
-        #likinewo_chat_holder {
-            width: 350px;
-            height: 500px;
-            margin: 20px auto;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            background: white;
+        .header h1 { 
+            font-size: 20px; 
+            font-weight: 600; 
+            margin: 0; 
+        }
+        .container { 
+            max-width: 960px; 
+            margin: 24px auto; 
+            padding: 0 16px; 
         }
     </style>
 </head>
@@ -54,38 +58,26 @@
     <h1>💬 Moodle · Чат-беседка</h1>
 </div>
 <div class="container">
-    <div id="likinewo_chat_holder"></div>
+    <p style="font-size:14px;color:#e0e0e0;margin-bottom:20px;">
+        Общий чат для студентов и преподавателей. Работает в реальном времени через Chatra.
+    </p>
 </div>
 
-<!-- 1. Подключаем jQuery (обязательно ДО плагина) -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- 2. Подключаем API CometServer (создаёт объект CometServer) -->
-<script src="https://comet-server.ru/CometServerApi.js"></script>
-
-<!-- 3. Подключаем готовый скрипт чата-плагина -->
-<script src="https://comet-server.ru/doc/html_chat.js"></script>
-
+<!-- ЧАТ CHATRA -->
+<!-- Chatra {literal} -->
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    
-    // Твой публичный ID разработчика
-    const DEV_ID = 4114; 
-    const CHANNEL_NAME = "moodle_chat"; 
+    (function(d, w, c) {
+        w.ChatraID = 'v5XSJk6XXDhJ4KXLc'; // <-- ЗАМЕНИ ЭТОТ ID НА СВОЙ ИЗ ЛИЧНОГО КАБИНЕТА CHATRA
+        var s = d.createElement('script');
+        w[c] = w[c] || function() {
+            (w[c].q = w[c].q || []).push(arguments);
+        };
+        s.async = true;
+        s.src = 'https://call.chatra.io/chatra.js';
+        if (d.head) d.head.appendChild(s);
+    })(document, window, 'Chatra');
+</script>
+<!-- /Chatra {/literal} -->
 
-    var chatConfig = {
-        dev_id: DEV_ID, 
-        holder: 'likinewo_chat_holder', 
-        channel: CHANNEL_NAME, 
-        title: 'Moodle · Чат-беседка',
-        placeholder: 'Напишите сообщение...'
-    };
-    
-    // Инициализация чата с задержкой, чтобы все скрипты точно загрузились
-    setTimeout(function() {
-        if (typeof htmljs_Chat_Init === 'function' && typeof CometServer !== 'undefined') {
-            htmljs_Chat_Init(chatConfig);
-        } else {
-            console.error('Чат не инициализирован: функции нет или CometServer не определён');
-        }
-    }, 2000);
+</body>
+</html>
