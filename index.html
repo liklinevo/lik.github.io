@@ -98,7 +98,9 @@
 <!-- Подключаем актуальную библиотеку -->
 <script src="https://comet-server.ru/CometServerApi.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+// Ждём полной загрузки страницы И библиотеки
+window.addEventListener('load', function() {
+  
   const DEV_ID = 4114; 
   const CHANNEL_NAME = "moodle_chat"; // Имя канала
 
@@ -136,10 +138,18 @@ document.addEventListener('DOMContentLoaded', function() {
     render();
   }
 
+  // Проверяем, доступен ли объект CometServer
+  if (typeof CometServer !== 'function') {
+    chatBox.innerHTML = '<div class="empty" style="color:red;">Ошибка: Библиотека CometServer не загрузилась. Проверьте консоль.</div>';
+    console.error('CometServer is not defined');
+    return;
+  }
+
   // Подключение к серверу
   CometServer().start({ dev_id: DEV_ID });
+  console.log('Попытка подключения к CometServer...');
 
-  // Подписка на получение сообщений из канала
+  // Подписка на получение сообщений
   CometServer().subscription(CHANNEL_NAME, function(data){
     if (data.data && data.data.name && data.data.text) {
       addMessage(data.data.name, data.data.text);
@@ -148,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Обработка события успешного подключения
   CometServer().subscribe(function(){
-    console.log('Подключено к CometServer');
+    console.log('Успешно подключено к CometServer');
     inputArea.style.display = 'flex';
     chatBox.innerHTML = '<div class="empty">Напишите первое сообщение...</div>';
     
